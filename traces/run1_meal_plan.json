@@ -1,0 +1,270 @@
+{
+  "request": "plan 5 dinners, vegetarian",
+  "dietary_constraints": [
+    "vegetarian"
+  ],
+  "dinners": [
+    {
+      "day": 1,
+      "recipe_name": "Chickpea Curry",
+      "ingredients": [
+        {
+          "name": "chickpeas",
+          "quantity": 400.0,
+          "unit": "g"
+        },
+        {
+          "name": "canned tomatoes",
+          "quantity": 400.0,
+          "unit": "g"
+        },
+        {
+          "name": "onion",
+          "quantity": 1.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "garlic",
+          "quantity": 2.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "coconut milk",
+          "quantity": 400.0,
+          "unit": "ml"
+        },
+        {
+          "name": "basmati rice",
+          "quantity": 200.0,
+          "unit": "g"
+        }
+      ],
+      "steps": [
+        "Cook rice.",
+        "Fry onion and garlic.",
+        "Add chickpeas, tomatoes and coconut milk, simmer 20 min.",
+        "Serve over rice."
+      ]
+    },
+    {
+      "day": 2,
+      "recipe_name": "Red Lentil Dal",
+      "ingredients": [
+        {
+          "name": "red lentils",
+          "quantity": 250.0,
+          "unit": "g"
+        },
+        {
+          "name": "onion",
+          "quantity": 1.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "garlic",
+          "quantity": 2.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "canned tomatoes",
+          "quantity": 200.0,
+          "unit": "g"
+        },
+        {
+          "name": "spinach",
+          "quantity": 150.0,
+          "unit": "g"
+        },
+        {
+          "name": "basmati rice",
+          "quantity": 200.0,
+          "unit": "g"
+        }
+      ],
+      "steps": [
+        "Rinse lentils.",
+        "Fry onion and garlic, add lentils, tomatoes and 800 ml water.",
+        "Simmer 25 min, stir in spinach.",
+        "Serve with rice."
+      ]
+    },
+    {
+      "day": 3,
+      "recipe_name": "Spaghetti Pomodoro",
+      "ingredients": [
+        {
+          "name": "pasta",
+          "quantity": 250.0,
+          "unit": "g"
+        },
+        {
+          "name": "canned tomatoes",
+          "quantity": 400.0,
+          "unit": "g"
+        },
+        {
+          "name": "garlic",
+          "quantity": 2.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "olive oil",
+          "quantity": 30.0,
+          "unit": "ml"
+        },
+        {
+          "name": "fresh basil",
+          "quantity": 20.0,
+          "unit": "g"
+        }
+      ],
+      "steps": [
+        "Boil pasta.",
+        "Simmer garlic in oil, add tomatoes 15 min.",
+        "Toss with pasta and basil."
+      ]
+    },
+    {
+      "day": 4,
+      "recipe_name": "Mac and Cheese",
+      "ingredients": [
+        {
+          "name": "pasta",
+          "quantity": 250.0,
+          "unit": "g"
+        },
+        {
+          "name": "cheddar cheese",
+          "quantity": 200.0,
+          "unit": "g"
+        },
+        {
+          "name": "milk",
+          "quantity": 400.0,
+          "unit": "ml"
+        },
+        {
+          "name": "butter",
+          "quantity": 40.0,
+          "unit": "g"
+        },
+        {
+          "name": "flour",
+          "quantity": 30.0,
+          "unit": "g"
+        }
+      ],
+      "steps": [
+        "Boil pasta.",
+        "Make roux from butter and flour, whisk in milk.",
+        "Melt in cheese, combine with pasta."
+      ]
+    },
+    {
+      "day": 5,
+      "recipe_name": "Spanish Potato Omelette",
+      "ingredients": [
+        {
+          "name": "potatoes",
+          "quantity": 500.0,
+          "unit": "g"
+        },
+        {
+          "name": "eggs",
+          "quantity": 5.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "onion",
+          "quantity": 1.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "olive oil",
+          "quantity": 100.0,
+          "unit": "ml"
+        }
+      ],
+      "steps": [
+        "Slice potatoes and onion, confit in oil 20 min.",
+        "Mix with beaten eggs.",
+        "Cook in pan, finish."
+      ]
+    }
+  ],
+  "shopping_list": [
+    {
+      "name": "canned tomatoes",
+      "quantity": 200.0,
+      "unit": "g"
+    },
+    {
+      "name": "garlic",
+      "quantity": 1.0,
+      "unit": "pcs"
+    },
+    {
+      "name": "coconut milk",
+      "quantity": 400.0,
+      "unit": "ml"
+    },
+    {
+      "name": "spinach",
+      "quantity": 150.0,
+      "unit": "g"
+    },
+    {
+      "name": "fresh basil",
+      "quantity": 20.0,
+      "unit": "g"
+    },
+    {
+      "name": "cheddar cheese",
+      "quantity": 50.0,
+      "unit": "g"
+    },
+    {
+      "name": "butter",
+      "quantity": 40.0,
+      "unit": "g"
+    },
+    {
+      "name": "flour",
+      "quantity": 30.0,
+      "unit": "g"
+    }
+  ],
+  "updated_inventory": [
+    {
+      "name": "basmati rice",
+      "quantity": 600.0,
+      "unit": "g"
+    },
+    {
+      "name": "eggs",
+      "quantity": 1.0,
+      "unit": "pcs"
+    },
+    {
+      "name": "milk",
+      "quantity": 600.0,
+      "unit": "ml"
+    },
+    {
+      "name": "olive oil",
+      "quantity": 370.0,
+      "unit": "ml"
+    },
+    {
+      "name": "potatoes",
+      "quantity": 1000.0,
+      "unit": "g"
+    },
+    {
+      "name": "red lentils",
+      "quantity": 50.0,
+      "unit": "g"
+    }
+  ],
+  "notes": "Plan successfully generated, shopping list written for missing items, and ingredients deducted successfully."
+}

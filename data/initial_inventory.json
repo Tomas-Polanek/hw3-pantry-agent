@@ -1,0 +1,14 @@
+{
+  "basmati rice": {"quantity": 1000, "unit": "g"},
+  "canned tomatoes": {"quantity": 800, "unit": "g"},
+  "chickpeas": {"quantity": 400, "unit": "g"},
+  "eggs": {"quantity": 6, "unit": "pcs"},
+  "garlic": {"quantity": 5, "unit": "pcs"},
+  "milk": {"quantity": 1000, "unit": "ml"},
+  "olive oil": {"quantity": 500, "unit": "ml"},
+  "onion": {"quantity": 3, "unit": "pcs"},
+  "pasta": {"quantity": 500, "unit": "g"},
+  "potatoes": {"quantity": 1500, "unit": "g"},
+  "red lentils": {"quantity": 300, "unit": "g"},
+  "cheddar cheese": {"quantity": 150, "unit": "g"}
+}

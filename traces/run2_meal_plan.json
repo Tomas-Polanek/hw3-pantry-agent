@@ -1,0 +1,249 @@
+{
+  "request": "plan 4 dinners, gluten-free and dairy-free",
+  "dietary_constraints": [
+    "gluten-free",
+    "dairy-free"
+  ],
+  "dinners": [
+    {
+      "day": 1,
+      "recipe_name": "Chickpea Curry",
+      "ingredients": [
+        {
+          "name": "chickpeas",
+          "quantity": 400.0,
+          "unit": "g"
+        },
+        {
+          "name": "canned tomatoes",
+          "quantity": 400.0,
+          "unit": "g"
+        },
+        {
+          "name": "onion",
+          "quantity": 1.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "garlic",
+          "quantity": 2.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "coconut milk",
+          "quantity": 400.0,
+          "unit": "ml"
+        },
+        {
+          "name": "basmati rice",
+          "quantity": 200.0,
+          "unit": "g"
+        }
+      ],
+      "steps": [
+        "Cook rice.",
+        "Fry onion and garlic.",
+        "Add chickpeas, tomatoes and coconut milk, simmer 20 min.",
+        "Serve over rice."
+      ]
+    },
+    {
+      "day": 2,
+      "recipe_name": "Red Lentil Dal",
+      "ingredients": [
+        {
+          "name": "red lentils",
+          "quantity": 250.0,
+          "unit": "g"
+        },
+        {
+          "name": "onion",
+          "quantity": 1.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "garlic",
+          "quantity": 2.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "canned tomatoes",
+          "quantity": 200.0,
+          "unit": "g"
+        },
+        {
+          "name": "spinach",
+          "quantity": 150.0,
+          "unit": "g"
+        },
+        {
+          "name": "basmati rice",
+          "quantity": 200.0,
+          "unit": "g"
+        }
+      ],
+      "steps": [
+        "Rinse lentils.",
+        "Fry onion and garlic, add lentils, tomatoes and 800 ml water.",
+        "Simmer 25 min, stir in spinach.",
+        "Serve with rice."
+      ]
+    },
+    {
+      "day": 3,
+      "recipe_name": "Lemon Garlic Salmon with Potatoes",
+      "ingredients": [
+        {
+          "name": "salmon fillet",
+          "quantity": 2.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "potatoes",
+          "quantity": 500.0,
+          "unit": "g"
+        },
+        {
+          "name": "lemon",
+          "quantity": 1.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "garlic",
+          "quantity": 2.0,
+          "unit": "pcs"
+        },
+        {
+          "name": "olive oil",
+          "quantity": 30.0,
+          "unit": "ml"
+        }
+      ],
+      "steps": [
+        "Roast potatoes 25 min.",
+        "Add salmon with lemon and garlic, roast 12 min more."
+      ]
+    },
+    {
+      "day": 4,
+      "recipe_name": "Chicken Rice Bowl",
+      "ingredients": [
+        {
+          "name": "chicken breast",
+          "quantity": 300.0,
+          "unit": "g"
+        },
+        {
+          "name": "basmati rice",
+          "quantity": 200.0,
+          "unit": "g"
+        },
+        {
+          "name": "broccoli",
+          "quantity": 200.0,
+          "unit": "g"
+        },
+        {
+          "name": "olive oil",
+          "quantity": 20.0,
+          "unit": "ml"
+        },
+        {
+          "name": "lemon",
+          "quantity": 1.0,
+          "unit": "pcs"
+        }
+      ],
+      "steps": [
+        "Cook rice.",
+        "Grill chicken.",
+        "Steam broccoli, assemble bowl, dress with lemon."
+      ]
+    }
+  ],
+  "shopping_list": [
+    {
+      "name": "coconut milk",
+      "quantity": 400.0,
+      "unit": "ml"
+    },
+    {
+      "name": "spinach",
+      "quantity": 150.0,
+      "unit": "g"
+    },
+    {
+      "name": "salmon fillet",
+      "quantity": 2.0,
+      "unit": "pcs"
+    },
+    {
+      "name": "lemon",
+      "quantity": 2.0,
+      "unit": "pcs"
+    },
+    {
+      "name": "chicken breast",
+      "quantity": 300.0,
+      "unit": "g"
+    },
+    {
+      "name": "broccoli",
+      "quantity": 200.0,
+      "unit": "g"
+    }
+  ],
+  "updated_inventory": [
+    {
+      "name": "basmati rice",
+      "quantity": 400.0,
+      "unit": "g"
+    },
+    {
+      "name": "canned tomatoes",
+      "quantity": 200.0,
+      "unit": "g"
+    },
+    {
+      "name": "cheddar cheese",
+      "quantity": 150.0,
+      "unit": "g"
+    },
+    {
+      "name": "eggs",
+      "quantity": 6.0,
+      "unit": "pcs"
+    },
+    {
+      "name": "milk",
+      "quantity": 1000.0,
+      "unit": "ml"
+    },
+    {
+      "name": "olive oil",
+      "quantity": 450.0,
+      "unit": "ml"
+    },
+    {
+      "name": "onion",
+      "quantity": 1.0,
+      "unit": "pcs"
+    },
+    {
+      "name": "pasta",
+      "quantity": 500.0,
+      "unit": "g"
+    },
+    {
+      "name": "potatoes",
+      "quantity": 1000.0,
+      "unit": "g"
+    },
+    {
+      "name": "red lentils",
+      "quantity": 50.0,
+      "unit": "g"
+    }
+  ],
+  "notes": "Successfully planned four dinners, replenished missing items, simulated cooking and accounted for stock adjustments."
+}
