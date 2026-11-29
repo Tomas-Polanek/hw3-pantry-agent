@@ -10,6 +10,17 @@ list of **only the missing items**, and updates the inventory after the week is 
 $ python -m agent.agent "plan 5 dinners, vegetarian"
 ```
 
+## Assignment Deliverables Checklist (Option B)
+
+| Requirement | Implementation / Deliverable |
+|---|---|
+| MCP pantry server (`list_inventory`, `add_item`, `deduct_item`, `check_quantity`) | [`server/inventory_server.py`](server/inventory_server.py) (official Python MCP SDK `MCPServer`) |
+| Explicit agent loop + error recovery + clarifying question | [`agent/agent.py`](agent/agent.py) (`while`/`for` loop, no framework executor) |
+| Agent-side tools (`search_recipes` mocked, `write_shopping_list`) | [`agent/tools.py`](agent/tools.py), [`data/recipes.json`](data/recipes.json) |
+| Structured outputs + MCP state verification | [`agent/models.py`](agent/models.py) (Pydantic `MealPlan`, verified against MCP `list_inventory`) |
+| Two full traces of successful runs | [`traces/run1_vegetarian_5_dinners.jsonl`](traces/run1_vegetarian_5_dinners.jsonl) ([`.md`](traces/run1_vegetarian_5_dinners.md)) & [`traces/run2_glutenfree_dairyfree_4_dinners.jsonl`](traces/run2_glutenfree_dairyfree_4_dinners.jsonl) ([`.md`](traces/run2_glutenfree_dairyfree_4_dinners.md)) |
+| Automated unit & MCP `stdio` integration tests | [`tests/test_pantry_agent.py`](tests/test_pantry_agent.py) |
+
 ## Architecture
 
 ```mermaid
@@ -75,7 +86,7 @@ request → │ LLM → function calls? ──yes──► execute (MCP / local)
 Requires Python 3.11+ and a Gemini API key (free at <https://aistudio.google.com/apikey>).
 
 ```powershell
-git clone <repo-url>
+git clone https://github.com/Tomas-Polanek/hw3-pantry-agent.git
 cd hw3-pantry-agent
 python -m venv .venv
 .\.venv\Scripts\activate           # Linux/macOS: source .venv/bin/activate
@@ -131,6 +142,21 @@ Every trace logs each LLM request/response (text, function calls, token usage), 
 call with its arguments and result (`mcp` or `local`), errors, the verification checks and
 the final structured output.
 
+## Bonus: Interactive Web & Mobile PWA ("Spíž AI")
+
+Because I decided to actively use this pantry and meal-planning system at home on my phone and PC,
+I extended the repository with a full Next.js 15 + TypeScript Liquid Glass PWA (`src/`, `public/`,
+`package.json`) powered by the official `@modelcontextprotocol/sdk` (`InMemoryTransport`) and
+the Gemini API, with Czech UI (`cs-CZ`), cooking mode, and server-side API key protection.
+
+All Homework 3 Python deliverables (`server/`, `agent/`, `traces/`, `tests/`) remain completely
+standalone and require only Python (`pip install -r requirements.txt`). Running the bonus web UI
+is optional:
+```powershell
+npm install
+npm run dev   # starts on http://localhost:3005
+```
+
 ## Project structure
 
 ```
@@ -144,6 +170,7 @@ data/recipes.json            mocked recipe database (15 recipes, diet tags)
 data/initial_inventory.json  starting pantry
 tests/test_pantry_agent.py   unit & MCP stdio integration tests
 traces/                      traces of the two successful runs
+src/ & public/               (bonus) Next.js 15 PWA web/mobile UI + TS MCP layer
 pyproject.toml               package metadata & CLI entry points
 CHANGELOG.md                 version history
 ```

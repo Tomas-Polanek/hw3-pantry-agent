@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1 (2026-11-29)
+- Příprava `README.md` a odevzdávacího balíčku pro hodnocení Homework 3 (přehledová tabulka splněných požadavků Option B, odkaz na repozitář a sekce vysvětlující bonusovou Next.js PWA aplikaci)
+
 ## 0.3.0 (2026-11-29)
 - Oddělená vývojářská a MCP záložka (`Technické & MCP`) v levém panelu na PC i pod tlačítkem v horní liště na mobilu — 4 hlavní kuchyňské záložky zůstávají čisté pro každodenní vaření
 - Mobilní ergonomie pro iPhone: fix proti zoomování vstupů na iOS (`16px`), 40px+ dotykové prvky, `BottomSheet` formuláře s rychlým 1-klik doplněním základních surovin

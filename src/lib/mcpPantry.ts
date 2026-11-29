@@ -43,7 +43,7 @@ function toolJson(payload: Record<string, unknown>) {
 export function createPantryMcpServer(state: InventoryMap): McpServer {
   const server = new McpServer({
     name: "spiz-pantry-inventory",
-    version: "0.3.0",
+    version: "0.3.1",
   });
 
   server.registerTool(
@@ -177,7 +177,7 @@ export async function withMcpPantrySession<T>(
 ): Promise<{ result: T; inventory: InventoryMap }> {
   const workingInventory: InventoryMap = structuredClone(initialInventory);
   const server = createPantryMcpServer(workingInventory);
-  const client = new Client({ name: "spiz-web-agent", version: "0.3.0" });
+  const client = new Client({ name: "spiz-web-agent", version: "0.3.1" });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
 
   await Promise.all([
