@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 (2026-11-29)
+- Oddělená vývojářská a MCP záložka (`Technické & MCP`) v levém panelu na PC i pod tlačítkem v horní liště na mobilu — 4 hlavní kuchyňské záložky zůstávají čisté pro každodenní vaření
+- Mobilní ergonomie pro iPhone: fix proti zoomování vstupů na iOS (`16px`), 40px+ dotykové prvky, `BottomSheet` formuláře s rychlým 1-klik doplněním základních surovin
+- Chytré kategorie ve spíži (🥛 Mléčné, 🥦 Zelenina, 🥩 Maso/tofu, 🍝 Přílohy, 🧂 Ostatní), hlídání nízkých zásob (*„Dochází“*) a rychlé přidání na nákup
+- Režim nákupu v obchodě: progres *V košíku X z Y*, sdílení seznamu (`navigator.share`), oddělená sekce vybraných položek a spodní lišta *Naskladnit koupené*
+- Kuchyňský režim vaření krok za krokem (`CookingModal` se zámkem zhasnutí obrazovky Wake Lock, přepočtem pro `1–6` porcí a odpočtem uvařených surovin) + živá kontrola dostupnosti surovin u receptů a hromadné přidání chybějících surovin (`add_shopping_batch`)
+
 ## 0.2.0 (2026-11-29)
 - Webová PWA aplikace **Spíž AI** v Next.js 15 + React 19 + TypeScript (české rozhraní, responzivní Liquid Glass UI pro PC se sidebarem i iPhone se spodní navigací)
 - Oficiální TypeScript MCP server a klient (`@modelcontextprotocol/sdk` přes `InMemoryTransport`) se stejnými 4 nástroji (`list_inventory`, `add_item`, `deduct_item`, `check_quantity`)

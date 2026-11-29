@@ -5,18 +5,30 @@ import {
   BookOpen,
   Check,
   ChefHat,
-  Copy,
+  ChevronDown,
+  ChevronUp,
+  Cpu,
   Lock,
   Minus,
+  Moon,
   Package,
   Plus,
-  RefreshCw,
-  ShieldCheck,
+  Share2,
   ShoppingCart,
   Sparkles,
+  Sun,
   Trash2,
   Unlock,
 } from "lucide-react";
+import { BottomSheet } from "@/components/BottomSheet";
+import { CookingModal } from "@/components/CookingModal";
+import { TechPanel, type AuthStatus, type ThemeMode } from "@/components/TechPanel";
+import {
+  CATEGORIES,
+  categorizeIngredient,
+  evaluateRecipeStock,
+  isLowStock,
+} from "@/lib/kitchenUtils.mjs";
 import {
   DIET_OPTIONS,
   type AppState,
@@ -25,26 +37,42 @@ import {
   type Unit,
 } from "@/lib/types";
 
-type TabId = "planner" | "pantry" | "shopping" | "recipes";
-type ThemeMode = "system" | "light" | "dark";
+type TabId = "planner" | "pantry" | "shopping" | "recipes" | "tech";
 
 const STORAGE_KEY = "spiz_state_v1";
 const THEME_KEY = "spiz_theme_v1";
+
+const STAPLE_PRESETS: Array<{ name: string; quantity: number; unit: Unit }> = [
+  { name: "vejce", quantity: 10, unit: "pcs" },
+  { name: "mléko", quantity: 1000, unit: "ml" },
+  { name: "máslo", quantity: 250, unit: "g" },
+  { name: "brambory", quantity: 1000, unit: "g" },
+  { name: "kuřecí prsa", quantity: 500, unit: "g" },
+  { name: "těstoviny", quantity: 500, unit: "g" },
+  { name: "rýže basmati", quantity: 500, unit: "g" },
+  { name: "krájená rajčata", quantity: 400, unit: "g" },
+];
+
+const PLANNER_PRESETS = [
+  { label: "⚡ Rychlovka do 25 min", text: "rychlá jídla do 25 minut" },
+  { label: "🏠 Co nejvíc ze spíže", text: "využij co nejvíce surovin, které už jsou ve spíži" },
+  { label: "💪 Víc bílkovin", text: "jídla bohatá na bílkoviny" },
+  { label: "🍲 Česká klasika", text: "domácí a česká klasika" },
+];
 
 function unitLabel(u: Unit): string {
   return u === "pcs" ? "ks" : u;
 }
 
 function stepSizeFor(u: Unit): number {
-  if (u === "pcs") return 1;
-  return 100;
+  return u === "pcs" ? 1 : 100;
 }
 
-interface AuthStatus {
-  pinRequired: boolean;
-  authenticated: boolean;
-  hasServerGeminiKey: boolean;
-  allowByok: boolean;
+interface CookingTarget {
+  title: string;
+  day?: number;
+  ingredients: Ingredient[];
+  steps: string[];
 }
 
 export function SpizApp() {
@@ -65,30 +93,42 @@ export function SpizApp() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
-  // Planner form
+  // Planner state
   const [dinnersCount, setDinnersCount] = useState(3);
+  const [servings, setServings] = useState(2);
   const [selectedDiets, setSelectedDiets] = useState<string[]>(["vegetarian"]);
   const [note, setNote] = useState("");
   const [simulateWeek, setSimulateWeek] = useState(false);
-  const [showTrace, setShowTrace] = useState(true);
   const [expandedDay, setExpandedDay] = useState<number | null>(1);
 
-  // Pantry filter + add form
+  // Pantry state + bottom sheet
   const [pantryQuery, setPantryQuery] = useState("");
+  const [pantryFilter, setPantryFilter] = useState<string>("all");
+  const [pantrySheetOpen, setPantrySheetOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newQty, setNewQty] = useState("200");
   const [newUnit, setNewUnit] = useState<Unit>("g");
 
-  // Shopping manual add
+  // Shopping state + bottom sheet
+  const [shopSheetOpen, setShopSheetOpen] = useState(false);
+  const [showBasketItems, setShowBasketItems] = useState(false);
   const [shopName, setShopName] = useState("");
   const [shopQty, setShopQty] = useState("1");
   const [shopUnit, setShopUnit] = useState<Unit>("pcs");
 
-  // Custom recipe form
+  // Recipes state + bottom sheet
+  const [recipeOnlyReady, setRecipeOnlyReady] = useState(false);
+  const [recipeDietFilter, setRecipeDietFilter] = useState<string>("all");
+  const [recipeSheetOpen, setRecipeSheetOpen] = useState(false);
   const [recName, setRecName] = useState("");
   const [recTags, setRecTags] = useState<string[]>(["vegetarian"]);
   const [recIngText, setRecIngText] = useState("brambory:500:g\nvejce:4:pcs");
-  const [recStepsText, setRecStepsText] = useState("Nakrájej suroviny.\nUpeč nebo orestuj dozlatova.");
+  const [recStepsText, setRecStepsText] = useState(
+    "Nakrájej suroviny.\nUpeč nebo orestuj dozlatova."
+  );
+
+  // Cooking modal target
+  const [cookingTarget, setCookingTarget] = useState<CookingTarget | null>(null);
 
   function notify(kind: "ok" | "err", text: string) {
     setToast({ kind, text });
@@ -106,6 +146,11 @@ export function SpizApp() {
     } else {
       document.documentElement.setAttribute("data-theme", mode);
     }
+  }
+
+  function cycleThemeQuick() {
+    const next: ThemeMode = theme === "system" ? "dark" : theme === "dark" ? "light" : "system";
+    applyTheme(next);
   }
 
   async function refreshAll() {
@@ -225,7 +270,7 @@ export function SpizApp() {
         body: JSON.stringify({
           dinnersCount,
           diets: selectedDiets,
-          note,
+          note: servings !== 2 ? `${note ? `${note}; ` : ""}počet porcí: ${servings}` : note,
           simulateWeek,
           clientState: state,
         }),
@@ -239,7 +284,7 @@ export function SpizApp() {
       setExpandedDay(1);
       notify(
         "ok",
-        `Plán na ${data.state.lastPlan?.dinners?.length ?? dinnersCount} večeří je hotový (${data.state.shoppingList?.length ?? 0} položek k nákupu).`
+        `Jídelníček na ${data.state.lastPlan?.dinners?.length ?? dinnersCount} večeří je připravený.`
       );
     } catch {
       notify("err", "Chyba při komunikaci s AI plánovačem.");
@@ -248,20 +293,84 @@ export function SpizApp() {
     }
   }
 
-  const inventoryItems = useMemo(() => {
-    const inv = state?.inventory ?? {};
-    const q = pantryQuery.trim().toLowerCase();
-    return Object.entries(inv)
-      .filter(([name]) => !q || name.includes(q))
-      .sort(([a], [b]) => a.localeCompare(b, "cs"))
-      .map(([name, entry]) => ({ name, ...entry }));
-  }, [state?.inventory, pantryQuery]);
+  const inventoryMap = state?.inventory ?? {};
 
-  const shoppingItems = state?.shoppingList ?? [];
-  const allRecipes = useMemo(
-    () => [...(state?.customRecipes ?? []), ...builtInRecipes],
-    [state?.customRecipes, builtInRecipes]
+  const pantryDecorated = useMemo(() => {
+    const q = pantryQuery.trim().toLowerCase();
+    return Object.entries(inventoryMap)
+      .map(([name, entry]) => {
+        const cat = categorizeIngredient(name);
+        const low = isLowStock(entry.quantity, entry.unit);
+        return { name, ...entry, category: cat, low };
+      })
+      .filter((item) => {
+        if (q && !item.name.includes(q)) return false;
+        if (pantryFilter === "low") return item.low;
+        if (pantryFilter !== "all" && item.category.id !== pantryFilter) return false;
+        return true;
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, "cs"));
+  }, [inventoryMap, pantryQuery, pantryFilter]);
+
+  const lowStockCount = useMemo(
+    () =>
+      Object.values(inventoryMap).filter((entry) => isLowStock(entry.quantity, entry.unit)).length,
+    [inventoryMap]
   );
+
+  const shoppingListWithIdx = useMemo(
+    () => (state?.shoppingList ?? []).map((item, originalIndex) => ({ ...item, originalIndex })),
+    [state?.shoppingList]
+  );
+  const uncheckedShopping = useMemo(
+    () => shoppingListWithIdx.filter((i) => !i.checked),
+    [shoppingListWithIdx]
+  );
+  const checkedShopping = useMemo(
+    () => shoppingListWithIdx.filter((i) => i.checked),
+    [shoppingListWithIdx]
+  );
+  const totalShopping = shoppingListWithIdx.length;
+  const checkedCount = checkedShopping.length;
+  const shoppingProgressPct =
+    totalShopping > 0 ? Math.round((checkedCount / totalShopping) * 100) : 0;
+
+  const allRecipes = useMemo(() => {
+    const list = [...(state?.customRecipes ?? []), ...builtInRecipes];
+    return list
+      .map((r) => ({
+        recipe: r,
+        stock: evaluateRecipeStock(r.ingredients, inventoryMap, servings),
+      }))
+      .filter(({ recipe, stock }) => {
+        if (recipeDietFilter !== "all") {
+          const tags = new Set(recipe.tags);
+          if (recipeDietFilter === "pescatarian" && tags.has("vegetarian")) {
+            tags.add("pescatarian");
+          }
+          if (!tags.has(recipeDietFilter)) return false;
+        }
+        if (recipeOnlyReady && !stock.allInStock) return false;
+        return true;
+      })
+      .sort((a, b) => Number(b.stock.allInStock) - Number(a.stock.allInStock));
+  }, [state?.customRecipes, builtInRecipes, inventoryMap, servings, recipeDietFilter, recipeOnlyReady]);
+
+  async function shareOrCopyShoppingList() {
+    const txt = shoppingListWithIdx
+      .map((i) => `${i.checked ? "✓" : "•"} ${i.name} — ${i.quantity} ${unitLabel(i.unit)}`)
+      .join("\n");
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title: "Nákupní seznam — Spíž AI", text: txt });
+        return;
+      } catch {
+        // fallback to clipboard
+      }
+    }
+    await navigator.clipboard?.writeText(txt);
+    notify("ok", "Nákupní seznam zkopírován do schránky.");
+  }
 
   if (auth.pinRequired && !auth.authenticated) {
     return (
@@ -280,7 +389,10 @@ export function SpizApp() {
             </div>
           </div>
           {toast && (
-            <div className="toast" style={{ borderColor: toast.kind === "err" ? "var(--danger)" : "var(--success)" }}>
+            <div
+              className="toast"
+              style={{ borderColor: toast.kind === "err" ? "var(--danger)" : "var(--success)" }}
+            >
               {toast.text}
             </div>
           )}
@@ -292,7 +404,7 @@ export function SpizApp() {
                 className="input"
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
-                placeholder="Zadej PIN..."
+                placeholder="Zadej PIN…"
                 autoFocus
               />
             </div>
@@ -308,6 +420,40 @@ export function SpizApp() {
   return (
     <>
       <div className="bg-ambient" />
+
+      {/* Mobilní horní lišta s rychlým přístupem k Technickému panelu */}
+      <header className="mobile-topbar">
+        <div className="row" style={{ gap: 10 }}>
+          <div className="brand-badge" style={{ width: 32, height: 32, borderRadius: 10 }}>
+            <ChefHat size={17} />
+          </div>
+          <div>
+            <strong style={{ fontSize: 15 }}>Spíž AI</strong>
+            <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+              {Object.keys(inventoryMap).length} surovin · {uncheckedShopping.length} k nákupu
+            </div>
+          </div>
+        </div>
+        <div className="row" style={{ gap: 6 }}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-label="Přepnout motiv"
+            onClick={cycleThemeQuick}
+          >
+            {theme === "dark" ? <Moon size={15} /> : <Sun size={15} />}
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${tab === "tech" ? "btn-primary" : ""}`}
+            onClick={() => setTab(tab === "tech" ? "planner" : "tech")}
+          >
+            <Cpu size={15} />
+            <span>Technické</span>
+          </button>
+        </div>
+      </header>
+
       <div className="app-shell">
         <aside className="sidebar">
           <div className="brand">
@@ -316,7 +462,7 @@ export function SpizApp() {
             </div>
             <div>
               <h1>Spíž AI</h1>
-              <p>MCP zásoby &amp; jídelníček</p>
+              <p>Domácí zásoby &amp; jídelníček</p>
             </div>
           </div>
 
@@ -327,7 +473,7 @@ export function SpizApp() {
               onClick={() => setTab("planner")}
             >
               <span className="nav-left">
-                <Sparkles size={17} /> Plánovač AI
+                <Sparkles size={17} /> Jídelníček
               </span>
               {state?.lastPlan && <span className="pill-count">{state.lastPlan.dinners.length}</span>}
             </button>
@@ -337,9 +483,9 @@ export function SpizApp() {
               onClick={() => setTab("pantry")}
             >
               <span className="nav-left">
-                <Package size={17} /> Spíž (MCP)
+                <Package size={17} /> Spíž
               </span>
-              <span className="pill-count">{Object.keys(state?.inventory ?? {}).length}</span>
+              <span className="pill-count">{Object.keys(inventoryMap).length}</span>
             </button>
             <button
               type="button"
@@ -347,9 +493,9 @@ export function SpizApp() {
               onClick={() => setTab("shopping")}
             >
               <span className="nav-left">
-                <ShoppingCart size={17} /> Nákupní seznam
+                <ShoppingCart size={17} /> Nákup
               </span>
-              <span className="pill-count">{shoppingItems.length}</span>
+              <span className="pill-count">{uncheckedShopping.length}</span>
             </button>
             <button
               type="button"
@@ -357,34 +503,38 @@ export function SpizApp() {
               onClick={() => setTab("recipes")}
             >
               <span className="nav-left">
-                <BookOpen size={17} /> Recepty &amp; API
+                <BookOpen size={17} /> Recepty
               </span>
               <span className="pill-count">{allRecipes.length}</span>
             </button>
           </nav>
 
+          {/* Oddělená technická / MCP komponenta vlevo dole */}
+          <button
+            type="button"
+            className={`sidebar-tech-card ${tab === "tech" ? "active" : ""}`}
+            onClick={() => setTab("tech")}
+          >
+            <span className="nav-left">
+              <Cpu size={16} /> Technické &amp; MCP
+            </span>
+            <span className="row" style={{ gap: 6 }}>
+              <span className="status-dot" title="Server připraven" />
+              <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>v0.3.0</span>
+            </span>
+          </button>
+
           <div className="sidebar-footer">
             <div className="row" style={{ justifyContent: "space-between" }}>
-              <span>Verze</span>
-              <strong>v0.2.0</strong>
-            </div>
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <span>Gemini klíč</span>
+              <span>Gemini API</span>
               <span className={`badge ${auth.hasServerGeminiKey ? "ok" : "warn"}`}>
                 {auth.hasServerGeminiKey ? "Server OK" : "Chybí"}
               </span>
             </div>
             <div className="row" style={{ justifyContent: "space-between" }}>
-              <span>PIN zámek</span>
-              <span className={`badge ${auth.pinRequired ? "ok" : "warn"}`}>
-                {auth.pinRequired ? "Aktivní" : "Vypnutý (local)"}
-              </span>
+              <span>Režim</span>
+              <span>{simulateWeek ? "Simulace HW3" : "Domácí"}</span>
             </div>
-            {auth.pinRequired && (
-              <button type="button" className="btn btn-sm" onClick={handleLock}>
-                <Lock size={13} /> Zamknout
-              </button>
-            )}
           </div>
         </aside>
 
@@ -402,7 +552,7 @@ export function SpizApp() {
           )}
 
           {loading && !state ? (
-            <div className="glass-card">Načítám MCP spíž…</div>
+            <div className="glass-card">Načítám domácí spíž…</div>
           ) : (
             <>
               {/* -------------------- TAB 1: PLANNER -------------------- */}
@@ -410,9 +560,9 @@ export function SpizApp() {
                 <div className="stack">
                   <div className="page-header">
                     <div>
-                      <h2>AI Plánovač večeří</h2>
+                      <h2>Jídelníček na míru</h2>
                       <p>
-                        Agent komunikuje přes skutečný MCP protokol s tvojí spíží a napíše nákup jen na chybějící suroviny.
+                        Vyber počet večerů a diety — AI poskládá menu ze zásob a dopíše jen chybějící nákup.
                       </p>
                     </div>
                   </div>
@@ -436,29 +586,25 @@ export function SpizApp() {
                       </div>
 
                       <div>
-                        <label className="field-label">Režim práce se spíží</label>
+                        <label className="field-label">Počet porcí ({servings})</label>
                         <div className="row">
-                          <button
-                            type="button"
-                            className={`chip ${!simulateWeek ? "selected" : ""}`}
-                            onClick={() => setSimulateWeek(false)}
-                          >
-                            Reálný provoz (jen seznam)
-                          </button>
-                          <button
-                            type="button"
-                            className={`chip ${simulateWeek ? "selected" : ""}`}
-                            onClick={() => setSimulateWeek(true)}
-                          >
-                            Simulovat týden (HW3)
-                          </button>
+                          {[1, 2, 3, 4, 5, 6].map((num) => (
+                            <button
+                              key={num}
+                              type="button"
+                              className={`chip ${servings === num ? "selected" : ""}`}
+                              onClick={() => setServings(num)}
+                            >
+                              {num}
+                            </button>
+                          ))}
                         </div>
                       </div>
                     </div>
 
                     <div>
-                      <label className="field-label">Dietní omezení</label>
-                      <div className="row">
+                      <label className="field-label">Dietní preference</label>
+                      <div className="quick-chips-scroll">
                         {DIET_OPTIONS.map((d) => {
                           const active = selectedDiets.includes(d.id);
                           return (
@@ -480,12 +626,24 @@ export function SpizApp() {
                     </div>
 
                     <div>
-                      <label className="field-label">Poznámka / preference pro agenta (volitelné)</label>
+                      <label className="field-label">Rychlé předvolby &amp; poznámka</label>
+                      <div className="quick-chips-scroll" style={{ marginBottom: 8 }}>
+                        {PLANNER_PRESETS.map((p) => (
+                          <button
+                            key={p.label}
+                            type="button"
+                            className={`chip ${note === p.text ? "selected" : ""}`}
+                            onClick={() => setNote(note === p.text ? "" : p.text)}
+                          >
+                            {p.label}
+                          </button>
+                        ))}
+                      </div>
                       <input
                         className="input"
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
-                        placeholder="Např. rychlá jídla do 30 minut, využít hlavně brambory a vejce…"
+                        placeholder="Vlastní přání, např. využít brambory a vejce…"
                         maxLength={300}
                       />
                     </div>
@@ -493,12 +651,12 @@ export function SpizApp() {
                     <div className="row" style={{ justifyContent: "space-between" }}>
                       <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
                         {simulateWeek
-                          ? "Agent nakoupí chybějící věci (add_item) a odečte všechny uvařené suroviny (deduct_item)."
-                          : "Spíž zůstane beze změny; po uvaření jídla klikni na tlačítko Uvařeno."}
+                          ? "Aktivní testovací režim: simuluje nákup i odpočet týdne."
+                          : "Zásoby se odečtou až po kliknutí na tlačítko Vařit / Uvařeno."}
                       </span>
                       <button type="submit" className="btn btn-primary" disabled={busy}>
                         <Sparkles size={16} />
-                        {busy ? "Agent plánuje přes MCP…" : "Naplánovat večeře"}
+                        {busy ? "Plánuji menu…" : "Navrhnout jídelníček"}
                       </button>
                     </div>
                   </form>
@@ -507,26 +665,28 @@ export function SpizApp() {
                     <div className="glass-card stack">
                       <div className="row" style={{ justifyContent: "space-between" }}>
                         <div>
-                          <h3 style={{ margin: 0 }}>Navržené menu ({state.lastPlan.dinners.length} jídel)</h3>
+                          <h3 style={{ margin: 0 }}>
+                            Tvoje menu ({state.lastPlan.dinners.length} večeří)
+                          </h3>
                           <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
                             {state.lastPlan.notes}
                           </p>
                         </div>
-                        {state.lastChecks && (
-                          <div className="row">
-                            <span className={`badge ${state.lastChecks.dinner_count_ok ? "ok" : "err"}`}>
-                              Počet OK
-                            </span>
-                            <span className={`badge ${state.lastChecks.inventory_matches_mcp ? "ok" : "err"}`}>
-                              MCP shoda OK
-                            </span>
-                          </div>
+                        {uncheckedShopping.length > 0 && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => setTab("shopping")}
+                          >
+                            <ShoppingCart size={14} /> K nákupu: {uncheckedShopping.length}
+                          </button>
                         )}
                       </div>
 
                       <div className="stack">
                         {state.lastPlan.dinners.map((d) => {
                           const open = expandedDay === d.day;
+                          const stock = evaluateRecipeStock(d.ingredients, inventoryMap, servings);
                           return (
                             <div key={`${d.day}-${d.recipe_name}`} className="dinner-card">
                               <div className="row" style={{ justifyContent: "space-between" }}>
@@ -546,25 +706,20 @@ export function SpizApp() {
                                 >
                                   Den {d.day}: {d.recipe_name}
                                 </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-success"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    void pantryAction(
-                                      { action: "cook_recipe", ingredients: d.ingredients },
-                                      `Suroviny pro „${d.recipe_name}“ odečteny ze spíže.`
-                                    )
-                                  }
-                                >
-                                  <Check size={14} /> Uvařeno (odečíst ze spíže)
-                                </button>
+                                <span className={`badge ${stock.allInStock ? "ok" : "warn"}`}>
+                                  {stock.allInStock
+                                    ? `Vše doma (${stock.readyCount}/${stock.totalCount})`
+                                    : `Chybí ${stock.missingItems.length} surovin`}
+                                </span>
                               </div>
 
                               <div className="row">
-                                {d.ingredients.map((ing) => (
-                                  <span key={ing.name} className="badge">
-                                    {ing.name}: {ing.quantity} {unitLabel(ing.unit)}
+                                {stock.items.map((ing) => (
+                                  <span
+                                    key={ing.name}
+                                    className={`badge ${ing.ok ? "ok" : "warn"}`}
+                                  >
+                                    {ing.name}: {ing.requiredQty} {unitLabel(ing.unit)}
                                   </span>
                                 ))}
                               </div>
@@ -578,59 +733,47 @@ export function SpizApp() {
                                   ))}
                                 </ol>
                               )}
+
+                              <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm"
+                                  onClick={() =>
+                                    setCookingTarget({
+                                      title: d.recipe_name,
+                                      day: d.day,
+                                      ingredients: d.ingredients,
+                                      steps: d.steps,
+                                    })
+                                  }
+                                >
+                                  <ChefHat size={14} /> Vařit krok za krokem
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-success"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void pantryAction(
+                                      {
+                                        action: "cook_recipe",
+                                        ingredients: stock.items.map((i) => ({
+                                          name: i.name,
+                                          quantity: i.requiredQty,
+                                          unit: i.unit,
+                                        })),
+                                      },
+                                      `Suroviny pro „${d.recipe_name}“ odečteny ze spíže.`
+                                    )
+                                  }
+                                >
+                                  <Check size={14} /> Uvařeno
+                                </button>
+                              </div>
                             </div>
                           );
                         })}
                       </div>
-                    </div>
-                  )}
-
-                  {state && state.lastTrace.length > 0 && (
-                    <div className="glass-card stack">
-                      <div className="row" style={{ justifyContent: "space-between" }}>
-                        <h3 style={{ margin: 0 }}>Záznam agentní smyčky &amp; MCP volání ({state.lastTrace.length} událostí)</h3>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => setShowTrace((v) => !v)}
-                        >
-                          {showTrace ? "Skrýt detail" : "Zobrazit detail"}
-                        </button>
-                      </div>
-                      {showTrace && (
-                        <div className="trace-list">
-                          {state.lastTrace.map((ev, i) => (
-                            <div key={i} className="trace-item">
-                              <div className="row" style={{ justifyContent: "space-between" }}>
-                                <strong>
-                                  [{ev.elapsed_s.toFixed(2)}s] {ev.event}
-                                  {ev.name ? ` · ${ev.name}` : ""}
-                                  {ev.source ? ` (${ev.source})` : ""}
-                                </strong>
-                                {typeof ev.ok === "boolean" && (
-                                  <span className={`badge ${ev.ok ? "ok" : "err"}`}>
-                                    {ev.ok ? "OK" : "CHYBA"}
-                                  </span>
-                                )}
-                              </div>
-                              {ev.function_calls && ev.function_calls.length > 0 && (
-                                <div style={{ color: "var(--accent)", marginTop: 4 }}>
-                                  Volání:{" "}
-                                  {ev.function_calls
-                                    .map((c) => `${c.name}(${JSON.stringify(c.args)})`)
-                                    .join(" | ")}
-                                </div>
-                              )}
-                              {ev.text && <div style={{ marginTop: 4 }}>{ev.text}</div>}
-                              {ev.result !== undefined && (
-                                <div style={{ color: "var(--text-secondary)", marginTop: 4 }}>
-                                  {JSON.stringify(ev.result).slice(0, 260)}
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
                     </div>
                   )}
                 </div>
@@ -641,110 +784,101 @@ export function SpizApp() {
                 <div className="stack">
                   <div className="page-header">
                     <div>
-                      <h2>Domácí spíž (MCP server)</h2>
-                      <p>Každá úprava volá MCP nástroje add_item / deduct_item / list_inventory.</p>
+                      <h2>Domácí spíž</h2>
+                      <p>
+                        {Object.keys(inventoryMap).length} položek skladem
+                        {lowStockCount > 0 ? ` · ${lowStockCount} dochází` : ""}.
+                      </p>
                     </div>
                     <button
                       type="button"
-                      className="btn btn-sm"
-                      disabled={busy}
-                      onClick={() =>
-                        void pantryAction({ action: "reset" }, "Spíž obnovena na výchozí zásoby.")
-                      }
+                      className="btn btn-primary"
+                      onClick={() => setPantrySheetOpen(true)}
                     >
-                      <RefreshCw size={14} /> Obnovit výchozí spíž
+                      <Plus size={16} /> Přidat surovinu
                     </button>
                   </div>
-
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void pantryAction(
-                        {
-                          action: "add",
-                          name: newName,
-                          quantity: Number(newQty),
-                          unit: newUnit,
-                        },
-                        `Přidáno: ${newName}`
-                      ).then((res) => {
-                        if (res) setNewName("");
-                      });
-                    }}
-                    className="glass-card"
-                  >
-                    <div className="grid-3">
-                      <div>
-                        <label className="field-label">Surovina</label>
-                        <input
-                          className="input"
-                          value={newName}
-                          onChange={(e) => setNewName(e.target.value)}
-                          placeholder="např. rajčata, mouka…"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="field-label">Množství</label>
-                        <input
-                          type="number"
-                          step="any"
-                          min="0.1"
-                          className="input"
-                          value={newQty}
-                          onChange={(e) => setNewQty(e.target.value)}
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="field-label">Jednotka</label>
-                        <div className="row" style={{ flexWrap: "nowrap" }}>
-                          <select
-                            className="select"
-                            value={newUnit}
-                            onChange={(e) => setNewUnit(e.target.value as Unit)}
-                          >
-                            <option value="g">g (gramy)</option>
-                            <option value="ml">ml (mililitry)</option>
-                            <option value="pcs">ks (kusy)</option>
-                          </select>
-                          <button type="submit" className="btn btn-primary" disabled={busy}>
-                            <Plus size={16} /> Přidat
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </form>
 
                   <div className="glass-card stack">
                     <input
                       className="input"
                       value={pantryQuery}
                       onChange={(e) => setPantryQuery(e.target.value)}
-                      placeholder="Hledat surovinu ve spíži…"
+                      placeholder="Hledat ve spíži…"
                     />
-                    {inventoryItems.length === 0 ? (
+                    <div className="quick-chips-scroll">
+                      <button
+                        type="button"
+                        className={`chip ${pantryFilter === "all" ? "selected" : ""}`}
+                        onClick={() => setPantryFilter("all")}
+                      >
+                        Vše ({Object.keys(inventoryMap).length})
+                      </button>
+                      <button
+                        type="button"
+                        className={`chip ${pantryFilter === "low" ? "selected" : ""}`}
+                        onClick={() => setPantryFilter("low")}
+                      >
+                        ⚠️ Dochází ({lowStockCount})
+                      </button>
+                      {CATEGORIES.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          className={`chip ${pantryFilter === c.id ? "selected" : ""}`}
+                          onClick={() => setPantryFilter(c.id)}
+                        >
+                          {c.emoji} {c.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {pantryDecorated.length === 0 ? (
                       <p style={{ color: "var(--text-secondary)", margin: 0 }}>
-                        Spíž je prázdná nebo nic neodpovídá filtru.
+                        Žádná položka neodpovídá filtru.
                       </p>
                     ) : (
                       <div className="stack" style={{ gap: 8 }}>
-                        {inventoryItems.map((item) => {
+                        {pantryDecorated.map((item) => {
                           const step = stepSizeFor(item.unit);
                           return (
                             <div key={item.name} className="pantry-row">
                               <div>
-                                <strong style={{ textTransform: "capitalize" }}>{item.name}</strong>
+                                <div className="row" style={{ gap: 6 }}>
+                                  <span aria-hidden="true">{item.category.emoji}</span>
+                                  <strong style={{ textTransform: "capitalize" }}>{item.name}</strong>
+                                  {item.low && <span className="badge warn">Dochází</span>}
+                                </div>
                                 <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
                                   {item.quantity} {unitLabel(item.unit)}
                                 </div>
                               </div>
-                              <div className="row">
+                              <div className="row" style={{ gap: 6 }}>
+                                {item.low && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void pantryAction(
+                                        {
+                                          action: "add_shopping",
+                                          name: item.name,
+                                          quantity: item.unit === "pcs" ? 4 : 500,
+                                          unit: item.unit,
+                                        },
+                                        `„${item.name}“ přidáno na nákup.`
+                                      )
+                                    }
+                                  >
+                                    + Na nákup
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   className="btn btn-sm"
                                   disabled={busy}
-                                  title={`Odečíst ${step} ${unitLabel(item.unit)}`}
+                                  aria-label={`Odečíst ${item.name}`}
                                   onClick={() =>
                                     void pantryAction({
                                       action: "deduct",
@@ -760,7 +894,7 @@ export function SpizApp() {
                                   type="button"
                                   className="btn btn-sm"
                                   disabled={busy}
-                                  title={`Přidat ${step} ${unitLabel(item.unit)}`}
+                                  aria-label={`Přidat ${item.name}`}
                                   onClick={() =>
                                     void pantryAction({
                                       action: "add",
@@ -776,7 +910,7 @@ export function SpizApp() {
                                   type="button"
                                   className="btn btn-sm btn-danger"
                                   disabled={busy}
-                                  title="Odebrat ze spíže"
+                                  aria-label={`Smazat ${item.name}`}
                                   onClick={() =>
                                     void pantryAction({
                                       action: "deduct",
@@ -804,42 +938,23 @@ export function SpizApp() {
                   <div className="page-header">
                     <div>
                       <h2>Nákupní seznam</h2>
-                      <p>Odškrtni v obchodě koupené položky a jedním kliknutím je naskladni do spíže.</p>
+                      <p>Odškrtávej v obchodě jedním klepnutím a po návratu vše naskladni do spíže.</p>
                     </div>
                     <div className="row">
                       <button
                         type="button"
                         className="btn btn-sm"
-                        disabled={shoppingItems.length === 0}
-                        onClick={() => {
-                          const txt = shoppingItems
-                            .map((i) => `- [${i.checked ? "x" : " "}] ${i.name} (${i.quantity} ${unitLabel(i.unit)})`)
-                            .join("\n");
-                          void navigator.clipboard?.writeText(txt);
-                          notify("ok", "Nákupní seznam zkopírován do schránky.");
-                        }}
+                        disabled={totalShopping === 0}
+                        onClick={() => void shareOrCopyShoppingList()}
                       >
-                        <Copy size={14} /> Kopírovat
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-success"
-                        disabled={busy || !shoppingItems.some((i) => i.checked)}
-                        onClick={() =>
-                          void pantryAction(
-                            { action: "restock_bought" },
-                            "Koupené položky naskladněny přes MCP add_item."
-                          )
-                        }
-                      >
-                        <Check size={14} /> Naskladnit koupené
+                        <Share2 size={14} /> Sdílet
                       </button>
                       <button
                         type="button"
                         className="btn btn-sm btn-danger"
-                        disabled={busy || shoppingItems.length === 0}
+                        disabled={busy || totalShopping === 0}
                         onClick={() =>
-                          void pantryAction({ action: "clear_shopping" }, "Nákupní seznam vymazán.")
+                          void pantryAction({ action: "clear_shopping" }, "Nákupní seznam vyčištěn.")
                         }
                       >
                         <Trash2 size={14} /> Vyčistit
@@ -847,275 +962,241 @@ export function SpizApp() {
                     </div>
                   </div>
 
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void pantryAction({
-                        action: "add_shopping",
-                        name: shopName,
-                        quantity: Number(shopQty),
-                        unit: shopUnit,
-                      }).then((res) => {
-                        if (res) setShopName("");
-                      });
-                    }}
-                    className="glass-card"
-                  >
-                    <div className="grid-3">
-                      <div>
-                        <label className="field-label">Přidat na nákup</label>
-                        <input
-                          className="input"
-                          value={shopName}
-                          onChange={(e) => setShopName(e.target.value)}
-                          placeholder="např. kokosové mléko…"
-                          required
-                        />
+                  {totalShopping > 0 && (
+                    <div className="glass-card stack" style={{ gap: 10 }}>
+                      <div className="row" style={{ justifyContent: "space-between" }}>
+                        <strong style={{ fontSize: 14 }}>
+                          V košíku {checkedCount} z {totalShopping} položek
+                        </strong>
+                        <span className="badge ok">{shoppingProgressPct} %</span>
                       </div>
-                      <div>
-                        <label className="field-label">Množství</label>
-                        <input
-                          type="number"
-                          step="any"
-                          min="0.1"
-                          className="input"
-                          value={shopQty}
-                          onChange={(e) => setShopQty(e.target.value)}
-                          required
+                      <div className="progress-track">
+                        <div
+                          className="progress-fill"
+                          style={{ width: `${shoppingProgressPct}%` }}
                         />
-                      </div>
-                      <div>
-                        <label className="field-label">Jednotka</label>
-                        <div className="row" style={{ flexWrap: "nowrap" }}>
-                          <select
-                            className="select"
-                            value={shopUnit}
-                            onChange={(e) => setShopUnit(e.target.value as Unit)}
-                          >
-                            <option value="pcs">ks</option>
-                            <option value="g">g</option>
-                            <option value="ml">ml</option>
-                          </select>
-                          <button type="submit" className="btn btn-primary" disabled={busy}>
-                            <Plus size={16} /> Přidat
-                          </button>
-                        </div>
                       </div>
                     </div>
-                  </form>
+                  )}
 
-                  <div className="glass-card stack" style={{ gap: 8 }}>
-                    {shoppingItems.length === 0 ? (
+                  <div className="glass-card stack" style={{ gap: 10 }}>
+                    <div className="row" style={{ justifyContent: "space-between" }}>
+                      <h3 style={{ margin: 0, fontSize: 16 }}>
+                        Zbývá koupit ({uncheckedShopping.length})
+                      </h3>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        onClick={() => setShopSheetOpen(true)}
+                      >
+                        <Plus size={14} /> Přidat položku
+                      </button>
+                    </div>
+
+                    {totalShopping === 0 ? (
                       <p style={{ color: "var(--text-secondary)", margin: 0 }}>
-                        Nákupní seznam je prázdný. Spusť AI Plánovač nebo přidej položku ručně.
+                        Nákupní seznam je prázdný. Spusť AI plánovač nebo přidej položku ručně.
+                      </p>
+                    ) : uncheckedShopping.length === 0 ? (
+                      <p style={{ color: "var(--success)", margin: 0, fontWeight: 600 }}>
+                        Všechno máš v košíku! Klikni dole na „Naskladnit koupené“.
                       </p>
                     ) : (
-                      shoppingItems.map((item, idx) => (
+                      <div className="stack" style={{ gap: 8 }}>
+                        {uncheckedShopping.map((item) => (
+                          <button
+                            key={`${item.name}-${item.originalIndex}`}
+                            type="button"
+                            className="pantry-row"
+                            style={{ cursor: "pointer", textAlign: "left" }}
+                            onClick={() =>
+                              void pantryAction({
+                                action: "toggle_shopping",
+                                index: item.originalIndex,
+                              })
+                            }
+                          >
+                            <div className="row">
+                              <span
+                                className="badge"
+                                style={{ width: 26, height: 26, justifyContent: "center", padding: 0 }}
+                              />
+                              <span style={{ fontWeight: 600, textTransform: "capitalize" }}>
+                                {item.name}
+                              </span>
+                            </div>
+                            <strong>
+                              {item.quantity} {unitLabel(item.unit)}
+                            </strong>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {checkedShopping.length > 0 && (
+                      <div style={{ paddingTop: 8, borderTop: "1px solid var(--border)" }}>
                         <button
-                          key={`${item.name}-${idx}`}
                           type="button"
-                          className="pantry-row"
-                          style={{
-                            cursor: "pointer",
-                            textAlign: "left",
-                            opacity: item.checked ? 0.6 : 1,
-                          }}
-                          onClick={() => void pantryAction({ action: "toggle_shopping", index: idx })}
+                          className="btn btn-sm"
+                          style={{ width: "100%", justifyContent: "space-between" }}
+                          onClick={() => setShowBasketItems((v) => !v)}
                         >
-                          <div className="row">
-                            <span
-                              className={`badge ${item.checked ? "ok" : ""}`}
-                              style={{ width: 24, height: 24, justifyContent: "center", padding: 0 }}
-                            >
-                              {item.checked ? <Check size={14} /> : ""}
-                            </span>
-                            <span
-                              style={{
-                                fontWeight: 600,
-                                textDecoration: item.checked ? "line-through" : "none",
-                                textTransform: "capitalize",
-                              }}
-                            >
-                              {item.name}
-                            </span>
-                          </div>
-                          <strong>
-                            {item.quantity} {unitLabel(item.unit)}
-                          </strong>
+                          <span>V košíku ({checkedShopping.length})</span>
+                          {showBasketItems ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                         </button>
-                      ))
+                        {showBasketItems && (
+                          <div className="stack" style={{ gap: 8, marginTop: 10 }}>
+                            {checkedShopping.map((item) => (
+                              <button
+                                key={`${item.name}-${item.originalIndex}`}
+                                type="button"
+                                className="pantry-row"
+                                style={{ cursor: "pointer", textAlign: "left", opacity: 0.65 }}
+                                onClick={() =>
+                                  void pantryAction({
+                                    action: "toggle_shopping",
+                                    index: item.originalIndex,
+                                  })
+                                }
+                              >
+                                <div className="row">
+                                  <span
+                                    className="badge ok"
+                                    style={{
+                                      width: 26,
+                                      height: 26,
+                                      justifyContent: "center",
+                                      padding: 0,
+                                    }}
+                                  >
+                                    <Check size={14} />
+                                  </span>
+                                  <span
+                                    style={{
+                                      fontWeight: 600,
+                                      textDecoration: "line-through",
+                                      textTransform: "capitalize",
+                                    }}
+                                  >
+                                    {item.name}
+                                  </span>
+                                </div>
+                                <strong>
+                                  {item.quantity} {unitLabel(item.unit)}
+                                </strong>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
+
+                  {checkedCount > 0 && (
+                    <div className="sticky-cart-bar">
+                      <span style={{ fontSize: 13, fontWeight: 600 }}>
+                        Koupeno {checkedCount} položek
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-success"
+                        disabled={busy}
+                        onClick={() =>
+                          void pantryAction(
+                            { action: "restock_bought" },
+                            `Naskladněno ${checkedCount} položek do spíže.`
+                          )
+                        }
+                      >
+                        <Check size={16} /> Naskladnit koupené ({checkedCount})
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
-              {/* -------------------- TAB 4: RECIPES & SECURITY -------------------- */}
+              {/* -------------------- TAB 4: RECIPES -------------------- */}
               {tab === "recipes" && (
                 <div className="stack">
                   <div className="page-header">
                     <div>
-                      <h2>Recepty &amp; Zabezpečení</h2>
-                      <p>Přidávej vlastní recepty a zkontroluj zabezpečení API klíče pro nasazení na Vercel.</p>
+                      <h2>Recepty &amp; Kuchařka</h2>
+                      <p>U každého receptu hned vidíš, kolik surovin máš doma (pro {servings} porce).</p>
                     </div>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => setRecipeSheetOpen(true)}
+                    >
+                      <Plus size={16} /> Vlastní recept
+                    </button>
                   </div>
 
-                  <div className="glass-card stack">
+                  <div className="glass-card stack" style={{ gap: 12 }}>
                     <div className="row" style={{ justifyContent: "space-between" }}>
-                      <div className="row">
-                        <ShieldCheck size={20} color="var(--success)" />
-                        <h3 style={{ margin: 0 }}>Zabezpečení API klíče &amp; Nastavení</h3>
-                      </div>
-                      <div className="row">
-                        {(["system", "light", "dark"] as ThemeMode[]).map((m) => (
+                      <button
+                        type="button"
+                        className={`chip ${recipeOnlyReady ? "selected" : ""}`}
+                        onClick={() => setRecipeOnlyReady((v) => !v)}
+                      >
+                        {recipeOnlyReady && <Check size={13} />} 🟢 Uvařím hned ze spíže
+                      </button>
+                      <div className="row" style={{ gap: 6 }}>
+                        <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Porce:</span>
+                        {[1, 2, 3, 4].map((n) => (
                           <button
-                            key={m}
+                            key={n}
                             type="button"
-                            className={`chip ${theme === m ? "selected" : ""}`}
-                            onClick={() => applyTheme(m)}
+                            className={`chip ${servings === n ? "selected" : ""}`}
+                            onClick={() => setServings(n)}
                           >
-                            {m === "system" ? "Systém" : m === "light" ? "Světlý" : "Tmavý"}
+                            {n}
                           </button>
                         ))}
                       </div>
                     </div>
 
-                    <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14, color: "var(--text-secondary)" }}>
-                      <li>
-                        <strong>GEMINI_API_KEY pouze na serveru:</strong> klíč se nikdy neposílá do prohlížeče (žádný{" "}
-                        <code>NEXT_PUBLIC_</code> prefix).
-                      </li>
-                      <li>
-                        <strong>Přístupový PIN (APP_ACCESS_PIN):</strong> pro nasazení na Vercel zapni proměnnou{" "}
-                        <code>APP_ACCESS_PIN</code> + <code>APP_SECRET</code> — aplikace se zamkne za podepsanou{" "}
-                        <code>HttpOnly; SameSite=Strict</code> cookie.
-                      </li>
-                      <li>
-                        <strong>Rate-limit &amp; limity vstupu:</strong> max 15 AI plánů za hodinu na IP, omezení na 1–7 večeří a max 22 kroků smyčky.
-                      </li>
-                    </ul>
-
-                    {auth.allowByok && (
-                      <div>
-                        <label className="field-label">Vlastní Gemini klíč (BYOK hlavička, nepovinné)</label>
-                        <input
-                          type="password"
-                          className="input"
-                          value={byokKey}
-                          onChange={(e) => setByokKey(e.target.value)}
-                          placeholder="AIza..."
-                        />
-                      </div>
-                    )}
+                    <div className="quick-chips-scroll">
+                      <button
+                        type="button"
+                        className={`chip ${recipeDietFilter === "all" ? "selected" : ""}`}
+                        onClick={() => setRecipeDietFilter("all")}
+                      >
+                        Všechny recepty
+                      </button>
+                      {DIET_OPTIONS.map((d) => (
+                        <button
+                          key={d.id}
+                          type="button"
+                          className={`chip ${recipeDietFilter === d.id ? "selected" : ""}`}
+                          onClick={() => setRecipeDietFilter(d.id)}
+                        >
+                          {d.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const parsedIngredients: Ingredient[] = recIngText
-                        .split("\n")
-                        .map((line) => line.trim())
-                        .filter(Boolean)
-                        .map((line) => {
-                          const [n, q, u] = line.split(":").map((s) => s.trim());
-                          return {
-                            name: n,
-                            quantity: Number(q || 1),
-                            unit: (["g", "ml", "pcs"].includes(u) ? u : "pcs") as Unit,
-                          };
-                        });
-                      const steps = recStepsText
-                        .split("\n")
-                        .map((s) => s.trim())
-                        .filter(Boolean);
-                      void pantryAction(
-                        {
-                          action: "add_recipe",
-                          recipe: {
-                            name: recName,
-                            tags: recTags,
-                            keywords: [],
-                            ingredients: parsedIngredients,
-                            steps,
-                          },
-                        },
-                        `Vlastní recept „${recName}“ uložen.`
-                      ).then((res) => {
-                        if (res) setRecName("");
-                      });
-                    }}
-                    className="glass-card stack"
-                  >
-                    <h3 style={{ margin: 0 }}>Přidat vlastní recept</h3>
+                  {allRecipes.length === 0 ? (
+                    <div className="glass-card">
+                      Žádný recept nesplňuje vybraný filtr (zkus vypnout „Uvařím hned ze spíže“).
+                    </div>
+                  ) : (
                     <div className="grid-2">
-                      <div>
-                        <label className="field-label">Název receptu</label>
-                        <input
-                          className="input"
-                          value={recName}
-                          onChange={(e) => setRecName(e.target.value)}
-                          placeholder="Např. Bramborák s česnekem"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="field-label">Dietní štítky</label>
-                        <div className="row">
-                          {DIET_OPTIONS.map((d) => {
-                            const active = recTags.includes(d.id);
-                            return (
-                              <button
-                                key={d.id}
-                                type="button"
-                                className={`chip ${active ? "selected" : ""}`}
-                                onClick={() =>
-                                  setRecTags((prev) =>
-                                    active ? prev.filter((x) => x !== d.id) : [...prev, d.id]
-                                  )
-                                }
-                              >
-                                {d.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="grid-2">
-                      <div>
-                        <label className="field-label">Suroviny (formát název:množství:g|ml|pcs)</label>
-                        <textarea
-                          rows={4}
-                          className="textarea"
-                          value={recIngText}
-                          onChange={(e) => setRecIngText(e.target.value)}
-                        />
-                      </div>
-                      <div>
-                        <label className="field-label">Postup (co řádek, to krok)</label>
-                        <textarea
-                          rows={4}
-                          className="textarea"
-                          value={recStepsText}
-                          onChange={(e) => setRecStepsText(e.target.value)}
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <button type="submit" className="btn btn-primary" disabled={busy}>
-                        <Plus size={16} /> Uložit vlastní recept
-                      </button>
-                    </div>
-                  </form>
+                      {allRecipes.map(({ recipe, stock }) => (
+                        <div key={recipe.name} className="glass-card stack" style={{ gap: 12 }}>
+                          <div className="row" style={{ justifyContent: "space-between" }}>
+                            <strong style={{ fontSize: 17 }}>{recipe.name}</strong>
+                            <span className={`badge ${stock.allInStock ? "ok" : "warn"}`}>
+                              {stock.allInStock
+                                ? `Vše doma (${stock.readyCount}/${stock.totalCount})`
+                                : `Máš ${stock.readyCount}/${stock.totalCount}`}
+                            </span>
+                          </div>
 
-                  <div className="glass-card stack">
-                    <h3 style={{ margin: 0 }}>Dostupné recepty ({allRecipes.length})</h3>
-                    <div className="grid-2">
-                      {allRecipes.map((r) => (
-                        <div key={r.name} className="dinner-card">
-                          <strong>{r.name}</strong>
                           <div className="row">
-                            {r.tags.length > 0 ? (
-                              r.tags.map((t) => (
+                            {recipe.tags.length > 0 ? (
+                              recipe.tags.map((t) => (
                                 <span key={t} className="badge">
                                   {t}
                                 </span>
@@ -1124,21 +1205,354 @@ export function SpizApp() {
                               <span className="badge">klasika</span>
                             )}
                           </div>
-                          <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                            {r.ingredients.map((i) => `${i.name} (${i.quantity} ${unitLabel(i.unit)})`).join(", ")}
+
+                          <div className="row">
+                            {stock.items.map((ing) => (
+                              <span key={ing.name} className={`badge ${ing.ok ? "ok" : "warn"}`}>
+                                {ing.name}: {ing.requiredQty} {unitLabel(ing.unit)}
+                              </span>
+                            ))}
+                          </div>
+
+                          <div className="row" style={{ marginTop: "auto", justifyContent: "space-between" }}>
+                            {!stock.allInStock ? (
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                disabled={busy}
+                                onClick={() =>
+                                  void pantryAction(
+                                    { action: "add_shopping_batch", items: stock.missingItems },
+                                    `Chybějící suroviny (${stock.missingItems.length}) přidány na nákup.`
+                                  )
+                                }
+                              >
+                                <ShoppingCart size={13} /> Chybějící na nákup
+                              </button>
+                            ) : (
+                              <span />
+                            )}
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              onClick={() =>
+                                setCookingTarget({
+                                  title: recipe.name,
+                                  ingredients: recipe.ingredients,
+                                  steps: recipe.steps,
+                                })
+                              }
+                            >
+                              <ChefHat size={14} /> Vařit
+                            </button>
                           </div>
                         </div>
                       ))}
                     </div>
-                  </div>
+                  )}
                 </div>
+              )}
+
+              {/* -------------------- TAB 5: SEPARATE TECH PANEL -------------------- */}
+              {tab === "tech" && (
+                <TechPanel
+                  auth={auth}
+                  theme={theme}
+                  onChangeTheme={applyTheme}
+                  onLock={handleLock}
+                  byokKey={byokKey}
+                  onChangeByokKey={setByokKey}
+                  simulateWeek={simulateWeek}
+                  onChangeSimulateWeek={setSimulateWeek}
+                  lastTrace={state?.lastTrace ?? []}
+                  lastChecks={state?.lastChecks ?? null}
+                  busy={busy}
+                  onResetInventory={() =>
+                    void pantryAction({ action: "reset" }, "Spíž obnovena na výchozí zásoby.")
+                  }
+                  onNotify={notify}
+                />
               )}
             </>
           )}
         </main>
       </div>
 
-      {/* Mobilní spodní navigace pro ovládání jednou rukou */}
+      {/* Bottom Sheet: Přidat surovinu do spíže */}
+      <BottomSheet
+        open={pantrySheetOpen}
+        title="Přidat do spíže"
+        subtitle="Klepni na rychlou položku nebo zadej vlastní surovinu."
+        onClose={() => setPantrySheetOpen(false)}
+      >
+        <div>
+          <span className="field-label">Rychlé doplnění</span>
+          <div className="quick-chips-scroll">
+            {STAPLE_PRESETS.map((p) => (
+              <button
+                key={p.name}
+                type="button"
+                className="chip"
+                disabled={busy}
+                onClick={() =>
+                  void pantryAction(
+                    { action: "add", name: p.name, quantity: p.quantity, unit: p.unit },
+                    `Přidáno: ${p.name} (${p.quantity} ${unitLabel(p.unit)})`
+                  )
+                }
+              >
+                + {p.name} ({p.quantity} {unitLabel(p.unit)})
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void pantryAction(
+              { action: "add", name: newName, quantity: Number(newQty), unit: newUnit },
+              `Přidáno: ${newName}`
+            ).then((res) => {
+              if (res) {
+                setNewName("");
+                setPantrySheetOpen(false);
+              }
+            });
+          }}
+          className="stack"
+        >
+          <div>
+            <label className="field-label">Název suroviny</label>
+            <input
+              className="input"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="např. rajčata, ovesné vločky…"
+              required
+            />
+          </div>
+          <div className="grid-2">
+            <div>
+              <label className="field-label">Množství</label>
+              <input
+                type="number"
+                step="any"
+                min="0.1"
+                className="input"
+                value={newQty}
+                onChange={(e) => setNewQty(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="field-label">Jednotka</label>
+              <select
+                className="select"
+                value={newUnit}
+                onChange={(e) => setNewUnit(e.target.value as Unit)}
+              >
+                <option value="g">g (gramy)</option>
+                <option value="ml">ml (mililitry)</option>
+                <option value="pcs">ks (kusy)</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            <Plus size={16} /> Uložit do spíže
+          </button>
+        </form>
+      </BottomSheet>
+
+      {/* Bottom Sheet: Přidat na nákupní seznam */}
+      <BottomSheet
+        open={shopSheetOpen}
+        title="Přidat na nákup"
+        subtitle="Pokud už položka v seznamu je, množství se automaticky sečte."
+        onClose={() => setShopSheetOpen(false)}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void pantryAction(
+              { action: "add_shopping", name: shopName, quantity: Number(shopQty), unit: shopUnit },
+              `Přidáno na nákup: ${shopName}`
+            ).then((res) => {
+              if (res) {
+                setShopName("");
+                setShopSheetOpen(false);
+              }
+            });
+          }}
+          className="stack"
+        >
+          <div>
+            <label className="field-label">Položka</label>
+            <input
+              className="input"
+              value={shopName}
+              onChange={(e) => setShopName(e.target.value)}
+              placeholder="např. kokosové mléko…"
+              required
+            />
+          </div>
+          <div className="grid-2">
+            <div>
+              <label className="field-label">Množství</label>
+              <input
+                type="number"
+                step="any"
+                min="0.1"
+                className="input"
+                value={shopQty}
+                onChange={(e) => setShopQty(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="field-label">Jednotka</label>
+              <select
+                className="select"
+                value={shopUnit}
+                onChange={(e) => setShopUnit(e.target.value as Unit)}
+              >
+                <option value="pcs">ks</option>
+                <option value="g">g</option>
+                <option value="ml">ml</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            <Plus size={16} /> Přidat na seznam
+          </button>
+        </form>
+      </BottomSheet>
+
+      {/* Bottom Sheet: Přidat vlastní recept */}
+      <BottomSheet
+        open={recipeSheetOpen}
+        title="Nový vlastní recept"
+        subtitle="AI plánovač s ním bude automaticky počítat při sestavování menu."
+        onClose={() => setRecipeSheetOpen(false)}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const parsedIngredients: Ingredient[] = recIngText
+              .split("\n")
+              .map((line) => line.trim())
+              .filter(Boolean)
+              .map((line) => {
+                const [n, q, u] = line.split(":").map((s) => s.trim());
+                return {
+                  name: n,
+                  quantity: Number(q || 1),
+                  unit: (["g", "ml", "pcs"].includes(u) ? u : "pcs") as Unit,
+                };
+              });
+            const steps = recStepsText
+              .split("\n")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            void pantryAction(
+              {
+                action: "add_recipe",
+                recipe: {
+                  name: recName,
+                  tags: recTags,
+                  keywords: [],
+                  ingredients: parsedIngredients,
+                  steps,
+                },
+              },
+              `Vlastní recept „${recName}“ uložen.`
+            ).then((res) => {
+              if (res) {
+                setRecName("");
+                setRecipeSheetOpen(false);
+              }
+            });
+          }}
+          className="stack"
+        >
+          <div>
+            <label className="field-label">Název receptu</label>
+            <input
+              className="input"
+              value={recName}
+              onChange={(e) => setRecName(e.target.value)}
+              placeholder="Např. Bramborák s česnekem"
+              required
+            />
+          </div>
+          <div>
+            <label className="field-label">Dietní štítky</label>
+            <div className="row">
+              {DIET_OPTIONS.map((d) => {
+                const active = recTags.includes(d.id);
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className={`chip ${active ? "selected" : ""}`}
+                    onClick={() =>
+                      setRecTags((prev) =>
+                        active ? prev.filter((x) => x !== d.id) : [...prev, d.id]
+                      )
+                    }
+                  >
+                    {d.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <label className="field-label">Suroviny pro 2 porce (název:množství:g|ml|pcs)</label>
+            <textarea
+              rows={3}
+              className="textarea"
+              value={recIngText}
+              onChange={(e) => setRecIngText(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="field-label">Postup (co řádek, to krok)</label>
+            <textarea
+              rows={3}
+              className="textarea"
+              value={recStepsText}
+              onChange={(e) => setRecStepsText(e.target.value)}
+            />
+          </div>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            <Plus size={16} /> Uložit recept
+          </button>
+        </form>
+      </BottomSheet>
+
+      {/* Kuchyňský režim vaření krok za krokem */}
+      {cookingTarget && (
+        <CookingModal
+          title={cookingTarget.title}
+          day={cookingTarget.day}
+          ingredients={cookingTarget.ingredients}
+          steps={cookingTarget.steps}
+          inventory={inventoryMap}
+          initialServings={servings}
+          busy={busy}
+          onClose={() => setCookingTarget(null)}
+          onCookComplete={async (scaled) => {
+            const res = await pantryAction(
+              { action: "cook_recipe", ingredients: scaled },
+              `„${cookingTarget.title}“ dovařeno — suroviny odečteny ze spíže.`
+            );
+            if (res) setCookingTarget(null);
+          }}
+        />
+      )}
+
+      {/* Mobilní spodní navigace — pouze 4 čisté kuchyňské záložky pro palec */}
       <nav className="mobile-tabbar">
         <button
           type="button"
@@ -1146,7 +1560,7 @@ export function SpizApp() {
           onClick={() => setTab("planner")}
         >
           <Sparkles size={18} />
-          <span>Plánovač</span>
+          <span>Jídelníček</span>
         </button>
         <button
           type="button"
@@ -1162,6 +1576,9 @@ export function SpizApp() {
           onClick={() => setTab("shopping")}
         >
           <ShoppingCart size={18} />
+          {uncheckedShopping.length > 0 && (
+            <span className="tabbar-badge">{uncheckedShopping.length}</span>
+          )}
           <span>Nákup</span>
         </button>
         <button

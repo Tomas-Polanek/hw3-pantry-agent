@@ -30,6 +30,25 @@ export async function GET(req: NextRequest) {
   });
 }
 
+function mergeShoppingList(existing: ShoppingItem[], incoming: Ingredient[]): ShoppingItem[] {
+  const next = existing.map((item) => ({ ...item }));
+  for (const raw of incoming) {
+    const name = String(raw.name ?? "").trim().toLowerCase();
+    const qty = Number(raw.quantity ?? 0);
+    const unit = String(raw.unit ?? "pcs") as Unit;
+    if (!name || !Number.isFinite(qty) || qty <= 0 || !["g", "ml", "pcs"].includes(unit)) {
+      continue;
+    }
+    const idx = next.findIndex((x) => !x.checked && x.name === name && x.unit === unit);
+    if (idx >= 0) {
+      next[idx].quantity = Math.round((next[idx].quantity + qty) * 100) / 100;
+    } else {
+      next.push({ name, quantity: Math.round(qty * 100) / 100, unit, checked: false });
+    }
+  }
+  return next;
+}
+
 export async function POST(req: NextRequest) {
   const auth = authorizeRequest(req);
   if (!auth.ok) {
@@ -41,6 +60,7 @@ export async function POST(req: NextRequest) {
     name?: string;
     quantity?: number;
     unit?: Unit;
+    items?: Ingredient[];
     ingredients?: Ingredient[];
     index?: number;
     recipe?: Recipe;
@@ -209,10 +229,24 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      const newItem: ShoppingItem = { name, quantity: Math.round(qty * 100) / 100, unit, checked: false };
-      const nextList = [...state.shoppingList, newItem];
+      const nextList = mergeShoppingList(state.shoppingList, [{ name, quantity: qty, unit }]);
       state = saveWebState({ ...state, shoppingList: nextList });
       mirrorShoppingListToOutput(nextList);
+      break;
+    }
+
+    case "add_shopping_batch": {
+      const incoming = Array.isArray(body.items) ? body.items : [];
+      if (incoming.length === 0) {
+        return NextResponse.json(
+          { ok: false, error: "Seznam položek k přidání je prázdný." },
+          { status: 400 }
+        );
+      }
+      const nextList = mergeShoppingList(state.shoppingList, incoming);
+      state = saveWebState({ ...state, shoppingList: nextList });
+      mirrorShoppingListToOutput(nextList);
+      mcpPayload = { ok: true, addedCount: incoming.length };
       break;
     }
 
