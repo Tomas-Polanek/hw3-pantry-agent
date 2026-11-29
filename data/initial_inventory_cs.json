@@ -1,0 +1,16 @@
+{
+  "rýže basmati": { "quantity": 1000, "unit": "g" },
+  "krájená rajčata": { "quantity": 800, "unit": "g" },
+  "cizrna": { "quantity": 400, "unit": "g" },
+  "vejce": { "quantity": 6, "unit": "pcs" },
+  "česnek": { "quantity": 5, "unit": "pcs" },
+  "mléko": { "quantity": 1000, "unit": "ml" },
+  "olivový olej": { "quantity": 500, "unit": "ml" },
+  "cibule": { "quantity": 3, "unit": "pcs" },
+  "těstoviny": { "quantity": 500, "unit": "g" },
+  "brambory": { "quantity": 1500, "unit": "g" },
+  "červená čočka": { "quantity": 300, "unit": "g" },
+  "sýr čedar": { "quantity": 150, "unit": "g" },
+  "tvaroh": { "quantity": 250, "unit": "g" },
+  "máslo": { "quantity": 120, "unit": "g" }
+}

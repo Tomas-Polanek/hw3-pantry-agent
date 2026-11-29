@@ -1,0 +1,261 @@
+[
+  {
+    "name": "Cizrnové kari",
+    "tags": ["vegetarian", "vegan", "gluten-free", "dairy-free"],
+    "keywords": ["kari", "indie", "cizrna", "pikantní", "rychlé"],
+    "ingredients": [
+      { "name": "cizrna", "quantity": 400, "unit": "g" },
+      { "name": "krájená rajčata", "quantity": 400, "unit": "g" },
+      { "name": "cibule", "quantity": 1, "unit": "pcs" },
+      { "name": "česnek", "quantity": 2, "unit": "pcs" },
+      { "name": "kokosové mléko", "quantity": 400, "unit": "ml" },
+      { "name": "rýže basmati", "quantity": 200, "unit": "g" }
+    ],
+    "steps": [
+      "Uvař rýži basmati podle návodu.",
+      "Na pánvi orestuj nakrájenou cibuli a česnek.",
+      "Přidej cizrnu, krájená rajčata a kokosové mléko, dus 20 minut a podávej s rýží."
+    ]
+  },
+  {
+    "name": "Červený čočkový dal",
+    "tags": ["vegetarian", "vegan", "gluten-free", "dairy-free"],
+    "keywords": ["dal", "čočka", "indie", "polévka", "rychlé"],
+    "ingredients": [
+      { "name": "červená čočka", "quantity": 250, "unit": "g" },
+      { "name": "cibule", "quantity": 1, "unit": "pcs" },
+      { "name": "česnek", "quantity": 2, "unit": "pcs" },
+      { "name": "krájená rajčata", "quantity": 200, "unit": "g" },
+      { "name": "špenát", "quantity": 150, "unit": "g" },
+      { "name": "rýže basmati", "quantity": 200, "unit": "g" }
+    ],
+    "steps": [
+      "Propláchni červenou čočku.",
+      "Orestuj cibuli a česnek, přidej čočku, rajčata a 800 ml vody.",
+      "Vař 25 minut doměkka, vmíchej špenát a podávej s rýží."
+    ]
+  },
+  {
+    "name": "Špagety Pomodoro",
+    "tags": ["vegetarian", "vegan", "dairy-free"],
+    "keywords": ["těstoviny", "italská", "rajčata", "rychlé"],
+    "ingredients": [
+      { "name": "těstoviny", "quantity": 250, "unit": "g" },
+      { "name": "krájená rajčata", "quantity": 400, "unit": "g" },
+      { "name": "česnek", "quantity": 2, "unit": "pcs" },
+      { "name": "olivový olej", "quantity": 30, "unit": "ml" },
+      { "name": "čerstvá bazalka", "quantity": 20, "unit": "g" }
+    ],
+    "steps": [
+      "Uvař těstoviny al dente v osolené vodě.",
+      "Na olivovém oleji zpěň česnek, přidej rajčata a probublávej 15 minut.",
+      "Promíchej s těstovinami a čerstvou bazalkou."
+    ]
+  },
+  {
+    "name": "Mac and Cheese",
+    "tags": ["vegetarian"],
+    "keywords": ["těstoviny", "sýr", "krémové", "rychlé"],
+    "ingredients": [
+      { "name": "těstoviny", "quantity": 250, "unit": "g" },
+      { "name": "sýr čedar", "quantity": 200, "unit": "g" },
+      { "name": "mléko", "quantity": 400, "unit": "ml" },
+      { "name": "máslo", "quantity": 40, "unit": "g" },
+      { "name": "hladká mouka", "quantity": 30, "unit": "g" }
+    ],
+    "steps": [
+      "Uvař těstoviny doměkka.",
+      "Z másla a mouky připrav jíšku, zašlehej mléko a povař do zhoustnutí.",
+      "Rozpusť v omáčce nastrouhaný čedar a promíchej s těstovinami."
+    ]
+  },
+  {
+    "name": "Španělská bramborová omeleta",
+    "tags": ["vegetarian", "gluten-free", "dairy-free"],
+    "keywords": ["vejce", "brambory", "omeleta", "tortilla", "rychlé"],
+    "ingredients": [
+      { "name": "brambory", "quantity": 500, "unit": "g" },
+      { "name": "vejce", "quantity": 5, "unit": "pcs" },
+      { "name": "cibule", "quantity": 1, "unit": "pcs" },
+      { "name": "olivový olej", "quantity": 100, "unit": "ml" }
+    ],
+    "steps": [
+      "Brambory a cibuli nakrájej na tenké plátky a pozvolna opeč na oleji 20 minut.",
+      "Smíchej v míse s rozšlehanými vejci a solí.",
+      "Opeč na pánvi z obou stran dozlatova."
+    ]
+  },
+  {
+    "name": "Restované tofu se zeleninou",
+    "tags": ["vegetarian", "vegan", "dairy-free"],
+    "keywords": ["asie", "tofu", "zelenina", "wok", "rychlé"],
+    "ingredients": [
+      { "name": "tofu", "quantity": 400, "unit": "g" },
+      { "name": "paprika", "quantity": 2, "unit": "pcs" },
+      { "name": "brokolice", "quantity": 300, "unit": "g" },
+      { "name": "sójová omáčka", "quantity": 40, "unit": "ml" },
+      { "name": "rýže basmati", "quantity": 200, "unit": "g" },
+      { "name": "česnek", "quantity": 2, "unit": "pcs" }
+    ],
+    "steps": [
+      "Uvař rýži basmati.",
+      "Na pánvi opeč kostky tofu dozlatova.",
+      "Zprudka orestuj papriku, brokolici a česnek, vrať tofu a zalij sójovou omáčkou."
+    ]
+  },
+  {
+    "name": "Pečené brambory s tvarohem a pažitkou",
+    "tags": ["vegetarian", "gluten-free"],
+    "keywords": ["brambory", "tvaroh", "česká", "snadné"],
+    "ingredients": [
+      { "name": "brambory", "quantity": 800, "unit": "g" },
+      { "name": "tvaroh", "quantity": 250, "unit": "g" },
+      { "name": "pažitka", "quantity": 15, "unit": "g" },
+      { "name": "olivový olej", "quantity": 20, "unit": "ml" }
+    ],
+    "steps": [
+      "Brambory potři olejem a peč v troubě na 200 °C asi 50 minut.",
+      "Tvaroh rozmíchej s nasekanou pažitkou a špetkou soli.",
+      "Horké brambory rozřízni a naplň tvarohovým dipem."
+    ]
+  },
+  {
+    "name": "Šakšuka",
+    "tags": ["vegetarian", "gluten-free", "dairy-free"],
+    "keywords": ["vejce", "rajčata", "snídaně", "večeře", "rychlé"],
+    "ingredients": [
+      { "name": "vejce", "quantity": 4, "unit": "pcs" },
+      { "name": "krájená rajčata", "quantity": 400, "unit": "g" },
+      { "name": "paprika", "quantity": 1, "unit": "pcs" },
+      { "name": "cibule", "quantity": 1, "unit": "pcs" },
+      { "name": "česnek", "quantity": 2, "unit": "pcs" },
+      { "name": "olivový olej", "quantity": 20, "unit": "ml" }
+    ],
+    "steps": [
+      "Orestuj cibuli, nakrájenou papriku a česnek na olivovém oleji.",
+      "Přidej krájená rajčata a dus 10 minut.",
+      "Udělej důlky, vyklepni do nich vejce a pod pokličkou nech zatáhnout."
+    ]
+  },
+  {
+    "name": "Houbové rizoto",
+    "tags": ["vegetarian", "gluten-free"],
+    "keywords": ["rýže", "houby", "italská", "krémové"],
+    "ingredients": [
+      { "name": "rýže arborio", "quantity": 250, "unit": "g" },
+      { "name": "žampiony", "quantity": 300, "unit": "g" },
+      { "name": "cibule", "quantity": 1, "unit": "pcs" },
+      { "name": "zeleninový vývar", "quantity": 1000, "unit": "ml" },
+      { "name": "parmazán", "quantity": 50, "unit": "g" },
+      { "name": "máslo", "quantity": 30, "unit": "g" }
+    ],
+    "steps": [
+      "Orestuj cibuli a plátky žampionů na másle.",
+      "Přisyp rýži, krátce ji orestuj a postupně přilévej horký vývar po dobu 18 minut.",
+      "Nakonec vmíchej parmazán a kousek másla."
+    ]
+  },
+  {
+    "name": "Kuřecí fajitas",
+    "tags": ["dairy-free"],
+    "keywords": ["mexická", "kuře", "tortilla", "rychlé"],
+    "ingredients": [
+      { "name": "kuřecí prsa", "quantity": 400, "unit": "g" },
+      { "name": "paprika", "quantity": 2, "unit": "pcs" },
+      { "name": "cibule", "quantity": 1, "unit": "pcs" },
+      { "name": "tortilly", "quantity": 6, "unit": "pcs" },
+      { "name": "olivový olej", "quantity": 20, "unit": "ml" }
+    ],
+    "steps": [
+      "Kuřecí prsa a papriky nakrájej na nudličky.",
+      "Zprudka opeč na oleji s cibulí a kořením.",
+      "Podávej zabalené v nahřátých tortillách."
+    ]
+  },
+  {
+    "name": "Losos na citronu s bramborami",
+    "tags": ["gluten-free", "pescatarian", "dairy-free"],
+    "keywords": ["ryba", "losos", "brambory", "zdravé"],
+    "ingredients": [
+      { "name": "filet z lososa", "quantity": 2, "unit": "pcs" },
+      { "name": "brambory", "quantity": 500, "unit": "g" },
+      { "name": "citron", "quantity": 1, "unit": "pcs" },
+      { "name": "česnek", "quantity": 2, "unit": "pcs" },
+      { "name": "olivový olej", "quantity": 30, "unit": "ml" }
+    ],
+    "steps": [
+      "Brambory nakrájej na měsíčky a peč 25 minut na 200 °C.",
+      "Přidej lososa s citronem, česnekem a olejem a dopeč dalších 12 minut."
+    ]
+  },
+  {
+    "name": "Kuřecí miska s rýží a brokolicí",
+    "tags": ["gluten-free", "dairy-free"],
+    "keywords": ["kuře", "rýže", "zdravé", "miska"],
+    "ingredients": [
+      { "name": "kuřecí prsa", "quantity": 300, "unit": "g" },
+      { "name": "rýže basmati", "quantity": 200, "unit": "g" },
+      { "name": "brokolice", "quantity": 200, "unit": "g" },
+      { "name": "olivový olej", "quantity": 20, "unit": "ml" },
+      { "name": "citron", "quantity": 1, "unit": "pcs" }
+    ],
+    "steps": [
+      "Uvař rýži basmati.",
+      "Kuřecí prsa opeč na pánvi dozlatova a brokolici krátce povař v páře.",
+      "Vše poskládej do misky a zakápni citronem s olejem."
+    ]
+  },
+  {
+    "name": "Fazolové chilli",
+    "tags": ["vegetarian", "vegan", "gluten-free", "dairy-free"],
+    "keywords": ["mexická", "fazole", "pikantní", "chilli"],
+    "ingredients": [
+      { "name": "červené fazole", "quantity": 400, "unit": "g" },
+      { "name": "krájená rajčata", "quantity": 400, "unit": "g" },
+      { "name": "cibule", "quantity": 1, "unit": "pcs" },
+      { "name": "paprika", "quantity": 1, "unit": "pcs" },
+      { "name": "česnek", "quantity": 2, "unit": "pcs" },
+      { "name": "rýže basmati", "quantity": 200, "unit": "g" }
+    ],
+    "steps": [
+      "Orestuj cibuli, papriku a česnek.",
+      "Přidej fazole, krájená rajčata a koření, dus 30 minut.",
+      "Podávej s rýží basmati."
+    ]
+  },
+  {
+    "name": "Krémová bramboračka",
+    "tags": ["vegetarian", "gluten-free"],
+    "keywords": ["polévka", "brambory", "česká", "krémová"],
+    "ingredients": [
+      { "name": "brambory", "quantity": 600, "unit": "g" },
+      { "name": "cibule", "quantity": 1, "unit": "pcs" },
+      { "name": "mléko", "quantity": 300, "unit": "ml" },
+      { "name": "zeleninový vývar", "quantity": 700, "unit": "ml" },
+      { "name": "máslo", "quantity": 20, "unit": "g" }
+    ],
+    "steps": [
+      "Na másle zpěň nakrájenou cibuli.",
+      "Přidej kostky brambor a vývar, vař 20 minut doměkka.",
+      "Přilij mléko a rozmixuj do hladkého krému."
+    ]
+  },
+  {
+    "name": "Hovězí boloňské špagety",
+    "tags": [],
+    "keywords": ["těstoviny", "italská", "maso", "hovězí"],
+    "ingredients": [
+      { "name": "mleté hovězí", "quantity": 400, "unit": "g" },
+      { "name": "těstoviny", "quantity": 250, "unit": "g" },
+      { "name": "krájená rajčata", "quantity": 400, "unit": "g" },
+      { "name": "cibule", "quantity": 1, "unit": "pcs" },
+      { "name": "mrkev", "quantity": 1, "unit": "pcs" },
+      { "name": "česnek", "quantity": 2, "unit": "pcs" }
+    ],
+    "steps": [
+      "Zprudka opeč mleté hovězí s cibulí, mrkví a česnekem.",
+      "Přidej krájená rajčata a nech 40 minut probublávat.",
+      "Podávej s uvařenými špagetami."
+    ]
+  }
+]

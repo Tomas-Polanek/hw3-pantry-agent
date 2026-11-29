@@ -1,0 +1,18 @@
+{
+  "name": "Spíž AI — Zásoby a jídelníček",
+  "short_name": "Spíž AI",
+  "description": "Osobní MCP spíž a AI plánovač večeří s chytrým nákupním seznamem",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080b12",
+  "theme_color": "#007aff",
+  "lang": "cs",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
