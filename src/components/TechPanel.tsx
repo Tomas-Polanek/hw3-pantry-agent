@@ -95,7 +95,7 @@ export function TechPanel({
         <div className="row" style={{ justifyContent: "space-between" }}>
           <div className="row">
             <ShieldCheck size={20} color="var(--success)" />
-            <h3 style={{ margin: 0 }}>Zabezpečení API klíče &amp; Vzhled (v0.3.1)</h3>
+            <h3 style={{ margin: 0 }}>Zabezpečení API klíče &amp; Vzhled (v0.3.2)</h3>
           </div>
           <div className="row">
             {(["system", "light", "dark"] as ThemeMode[]).map((m) => (

@@ -520,7 +520,7 @@ export function SpizApp() {
             </span>
             <span className="row" style={{ gap: 6 }}>
               <span className="status-dot" title="Server připraven" />
-              <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>v0.3.1</span>
+              <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>v0.3.2</span>
             </span>
           </button>
 

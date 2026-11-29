@@ -142,6 +142,125 @@ Every trace logs each LLM request/response (text, function calls, token usage), 
 call with its arguments and result (`mcp` or `local`), errors, the verification checks and
 the final structured output.
 
+## Sample Test & Run Results
+
+### Sample Run 1: `"plan 5 dinners, vegetarian"`
+
+Demonstrates automatic fallback on free-tier quota (`gemini-3.5-flash` → `gemini-3.5-flash-lite`), tool error recovery (`search_recipes(query="vegetarian")` returned 0 matches, so the agent broadened to `query=""`), batched MCP `check_quantity`/`add_item`/`deduct_item` calls, and verified final MCP inventory (`{"dinner_count_ok": true, "unique_recipes_ok": true, "inventory_matches_mcp": true, "shopping_list_file": true}` in `13.23s`).
+
+```text
+[agent] gemini-3.5-flash: daily free-tier quota exhausted -> falling back
+[step 01] list_inventory({})
+[step 01] search_recipes({"query": "vegetarian", "max_results": 5, "diet": ["vegetarian"]})
+          -> ERROR: No recipes found for query='vegetarian', diet=['vegetarian']. Try a broader query (e.g. empty string) or fewer constraints.
+[step 02] search_recipes({"max_results": 5, "diet": ["vegetarian"], "query": ""})
+[step 03] check_quantity({"name": "chickpeas"})  ... (17 ingredients checked)
+[step 04] write_shopping_list(...) + add_item(...) x 8 missing items
+[step 05] deduct_item(...) x 17 used ingredients + list_inventory({})
+============================================================
+MENU
+  Day 1: Chickpea Curry
+  Day 2: Red Lentil Dal
+  Day 3: Spaghetti Pomodoro
+  Day 4: Mac and Cheese
+  Day 5: Spanish Potato Omelette
+
+SHOPPING LIST (missing only)
+  - canned tomatoes: 200 g
+  - garlic: 1 pcs
+  - coconut milk: 400 ml
+  - spinach: 150 g
+  - fresh basil: 20 g
+  - cheddar cheese: 50 g
+  - butter: 40 g
+  - flour: 30 g
+
+PANTRY AFTER THE WEEK
+  - basmati rice: 600 g
+  - eggs: 1 pcs
+  - milk: 600 ml
+  - olive oil: 370 ml
+  - potatoes: 1000 g
+  - red lentils: 50 g
+
+Notes: Plan successfully generated, shopping list written for missing items, and ingredients deducted successfully.
+============================================================
+```
+
+### Sample Run 2: `"plan 4 dinners, gluten-free and dairy-free"`
+
+Demonstrates multi-constraint filtering (`gluten-free` + `dairy-free`), MCP `deduct_item` insufficient-stock error recovery (Step 04 returned `ERROR: Not enough 'garlic': have 5 pcs, tried to deduct 6.0 pcs.`, so in Step 05 the agent called `add_item("garlic", 1, "pcs")` and retried `deduct_item`), and verified final MCP state (`{"dinner_count_ok": true, "unique_recipes_ok": true, "inventory_matches_mcp": true, "shopping_list_file": true}` in `9.55s`).
+
+```text
+[agent] gemini-3.5-flash: daily free-tier quota exhausted -> falling back
+[step 01] list_inventory({})
+[step 01] search_recipes({"query": "dinner", "diet": ["gluten-free", "dairy-free"], "max_results": 4})
+[step 02] check_quantity(...) x 14 ingredients
+[step 03] add_item(...) x 6 missing items + write_shopping_list(...)
+[step 04] deduct_item(...) -> ERROR: Not enough 'garlic': have 5 pcs, tried to deduct 6.0 pcs.
+[step 05] add_item({"unit": "pcs", "quantity": 1, "name": "garlic"})
+[step 05] deduct_item({"name": "garlic", "unit": "pcs", "quantity": 6})
+[step 05] list_inventory({})
+============================================================
+MENU
+  Day 1: Chickpea Curry
+  Day 2: Red Lentil Dal
+  Day 3: Lemon Garlic Salmon with Potatoes
+  Day 4: Chicken Rice Bowl
+
+SHOPPING LIST (missing only)
+  - coconut milk: 400 ml
+  - spinach: 150 g
+  - salmon fillet: 2 pcs
+  - lemon: 2 pcs
+  - chicken breast: 300 g
+  - broccoli: 200 g
+
+PANTRY AFTER THE WEEK
+  - basmati rice: 400 g
+  - canned tomatoes: 200 g
+  - cheddar cheese: 150 g
+  - eggs: 6 pcs
+  - milk: 1000 ml
+  - olive oil: 450 ml
+  - onion: 1 pcs
+  - pasta: 500 g
+  - potatoes: 1000 g
+  - red lentils: 50 g
+
+Notes: Successfully planned four dinners, replenished missing items, simulated cooking and accounted for stock adjustments.
+============================================================
+```
+
+### Automated Unit & MCP Integration Test Results
+
+```text
+$ python -m unittest discover -s tests -v
+test_search_recipes_diet_exclude_and_errors (test_pantry_agent.TestLocalTools.test_search_recipes_diet_exclude_and_errors) ... ok
+test_write_shopping_list_writes_and_validates (test_pantry_agent.TestLocalTools.test_write_shopping_list_writes_and_validates) ... ok
+test_mcp_stdio_crud_and_errors (test_pantry_agent.TestMCPInventoryServer.test_mcp_stdio_crud_and_errors) ... ok
+test_ingredient_rejects_non_positive_quantity (test_pantry_agent.TestModelsAndTraces.test_ingredient_rejects_non_positive_quantity) ... ok
+test_recorded_meal_plans_validate (test_pantry_agent.TestModelsAndTraces.test_recorded_meal_plans_validate) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.781s
+
+OK
+```
+
+```text
+$ npm run test:web
+> node --test src/lib/*.test.mjs
+✔ categorizeIngredient groups Czech ingredients accurately
+✔ isLowStock detects low quantities per unit
+✔ scaleQuantity scales from 2 servings cleanly
+✔ evaluateRecipeStock computes readiness and missing items
+✔ verifyPinConstantTime accepts matching PIN and rejects wrong or empty PIN
+✔ createSessionToken and verifySessionToken validate HMAC and expiration
+✔ createRateLimiter enforces sliding window limit per IP
+ℹ tests 7 | pass 7 | fail 0
+```
+
 ## Bonus: Interactive Web & Mobile PWA ("Spíž AI")
 
 Because I decided to actively use this pantry and meal-planning system at home on my phone and PC,

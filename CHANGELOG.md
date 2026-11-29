@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2 (2026-11-29)
+- Doplnění vzorových výstupů obou běhů a výsledků automatizovaných testů přímo do `README.md`
+
 ## 0.3.1 (2026-11-29)
 - Příprava `README.md` a odevzdávacího balíčku pro hodnocení Homework 3 (přehledová tabulka splněných požadavků Option B, odkaz na repozitář a sekce vysvětlující bonusovou Next.js PWA aplikaci)
 

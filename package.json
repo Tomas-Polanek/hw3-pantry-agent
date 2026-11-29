@@ -1,6 +1,6 @@
 {
   "name": "spiz-pantry-agent",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "Spíž AI — MCP server domácích zásob a agentní plánovač večeří (PWA)",
   "scripts": {
